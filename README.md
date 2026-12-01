@@ -68,12 +68,11 @@ Transit uploads are sent to the authenticated Express endpoint and proxied to Fa
 
 ## Deployment
 
-The deployment files are prepared for Netlify (frontend) and Render (Express API and FastAPI OCR):
+The frontend is deployed on Vercel and the Express API and FastAPI OCR services are deployed on Render:
 
-1. Push this project to a Git provider. This workspace is not currently a Git repository, so create or connect a repository before deploying.
-2. On Render, create a Blueprint from the repository root using `render.yaml`. The Blueprint creates a private OCR service and a public API service. Supply the same `FASTAPI_AUTH_TOKEN` to both services, plus `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and the exact Netlify origin (for example, `https://your-site.netlify.app`) when prompted. Keep the Supabase secret key server-side; never configure it in Netlify.
-3. On Netlify, create a site from the same repository and set its base directory to `frontend`. The included `frontend/netlify.toml` supplies the Vite build and SPA fallback. Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`), `VITE_API_URL` as `https://YOUR_RENDER_API_HOST/api`, and `VITE_ENABLE_GOOGLE_AUTH=true`.
-4. Configure Google OAuth in Supabase and Google Cloud. Add the deployed Netlify site and its authentication callback URL to the Supabase Auth URL configuration, and configure the Supabase callback URL in the Google OAuth client.
-5. If using a custom Netlify domain, update `FRONTEND_ORIGINS` in Render to that exact origin. Use HTTPS for the public API URL.
+1. The deployed API URL is `https://idshield-whl6.onrender.com`; production frontend builds use this API by default. Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`), and `VITE_ENABLE_GOOGLE_AUTH=true` in the Vercel project settings.
+2. The Render Blueprint in `render.yaml` creates a private OCR service and a public API service. Supply the same `FASTAPI_AUTH_TOKEN` to both services, plus `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. `FRONTEND_ORIGINS` is set to the deployed Vercel origin. Keep the Supabase secret key server-side; never configure it in Vercel.
+3. Configure Google OAuth in Supabase and Google Cloud. Add the deployed Vercel site and its authentication callback URL to the Supabase Auth URL configuration, and configure the Supabase callback URL in the Google OAuth client.
+4. If the frontend uses a different domain, update `FRONTEND_ORIGINS` in Render to that exact origin. Use HTTPS for the public API URL.
 
-The Render services use paid compute plans; review the service plan and expected costs before creating the Blueprint. The Blueprint does not deploy automatically from this local workspace. Hosting requires a connected repository, provider accounts, the secrets above, Supabase setup, and a successful provider build. The hosted app's document analysis remains limited to the configured OCR and heuristics; it does not determine authenticity. The local Ollama assistant is not included in the Render setup and hosted explanations use the existing fallback.
+The Render services use paid compute plans; review the service plan and expected costs. Deployment requires connected provider accounts, the secrets above, Supabase setup, and a successful provider build. The hosted app's document analysis remains limited to the configured OCR and heuristics; it does not determine authenticity. The local Ollama assistant is not included in the Render setup and hosted explanations use the existing fallback.

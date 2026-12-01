@@ -27,7 +27,7 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: FRONTEND_ORIGINS
-        sync: false
+        value: https://v0-replicate-website-idshield.vercel.app
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SECRET_KEY

@@ -4,6 +4,7 @@ function getApiUrl() {
   const configuredUrl = import.meta.env.VITE_API_URL
   if (configuredUrl) return configuredUrl.replace(/\/$/, '')
   if (import.meta.env.DEV) return 'http://localhost:3001/api'
+  if (import.meta.env.PROD) return 'https://idshield-whl6.onrender.com/api'
   throw new Error('The backend API URL is not configured for this deployment.')
 }
 
