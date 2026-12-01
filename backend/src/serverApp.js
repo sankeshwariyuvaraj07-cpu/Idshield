@@ -156,7 +156,7 @@ export async function requestDashScopeModel(fetchImpl, env, { systemInstruction,
 
 export function createServer({ env = process.env, fetchImpl = fetch } = {}) {
   const app = express()
-  const supabaseSecretKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
+  const supabaseSecretKey = env.SUPABASE_SECRET_KEY
   const supabase = createClient(env.SUPABASE_URL, supabaseSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })

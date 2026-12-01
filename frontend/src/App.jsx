@@ -67,6 +67,15 @@ function Brand({ onClick }) {
   return <button className="brand" type="button" onClick={onClick} aria-label="IDShield AI home"><span className="brand-mark"><Icon name="shield" size={20} /></span><span className="brand-text">IDShield<span className="brand-ai">AI</span></span></button>
 }
 
+function normalizeInternationalPhone(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  if (raw.startsWith('+')) return `+${raw.slice(1).replace(/\D/g, '')}`
+  const digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('91') && digits.length >= 12) return `+${digits}`
+  return digits ? `+91${digits}` : ''
+}
+
 function Button({ children, variant = 'ghost', size, className = '', ...props }) {
   return <button className={`btn ${variant} ${size || ''} ${className}`} {...props}>{children}</button>
 }
@@ -101,7 +110,17 @@ function HomeView({ navigate }) {
           <div className="hero-actions"><Button variant="primary" size="large" onClick={() => navigate('screen')}><Icon name="upload" /> Screen a document</Button><Button size="large" onClick={() => navigate('assistant')}><Icon name="bot" /> Ask the assistant</Button></div>
           <div className="chips"><span className="chip">OCR on supported images</span><span className="chip">SHA-256 integrity</span><span className="chip">Evidence-first reports</span></div>
         </div>
-        <div className="hero-visual" aria-hidden="true"><div className="scanner"><div className="scanner-ring ring-one" /><div className="scanner-ring ring-two" /><div className="scanner-ring ring-three" /><div className="orbit" /><div className="document-card"><span className="doc-photo" /><i /><i /><i /><i /><i /><div className="doc-scanline" /></div><div className="scan-badge"><Icon name="shield" size={29} /></div><div className="float-chip"><span className="pulse" /> Evidence-first review</div></div></div>
+        <div className="hero-visual" aria-hidden="true">
+          <div className="scanner">
+            <div className="scanner-ring ring-one" /><div className="scanner-ring ring-two" /><div className="scanner-ring ring-three" /><div className="orbit" />
+            <div className="document-card"><span className="doc-photo" /><i /><i /><i /><i /><i /><div className="doc-scanline" /></div>
+            <div className="scan-badge"><Icon name="shield" size={29} /></div>
+            <div className="hero-evidence-card evidence-type"><span>Detected document</span><strong>Identity layout</strong></div>
+            <div className="hero-evidence-card evidence-shape"><span>Document shape</span><strong>Boundary check</strong></div>
+            <div className="hero-evidence-card evidence-review"><span className="pulse" /><strong>Human review</strong></div>
+            <div className="float-chip"><span className="pulse" /> Evidence-first review</div>
+          </div>
+        </div>
       </motion.section>
 
       <motion.section className="stats" {...revealProps}>
@@ -690,6 +709,24 @@ function ResultsView({ report, navigate, onToast, onDelete }) {
     not_checked: 'QR check not performed',
     unavailable: 'QR check unavailable',
   }[reportQrSafety.status] || 'QR check unavailable'
+  const detectedType = report.screening?.ocrExtraction?.detectedDocumentType
+    || (report.remote ? 'Unknown' : 'Synthetic sample')
+  const boundaryDetected = report.screening?.documentDetection?.candidateBoundaryDetected
+  const shapeStatus = typeof boundaryDetected === 'boolean'
+    ? (boundaryDetected ? 'Candidate boundary detected' : 'Boundary not detected')
+    : 'Shape inspection not configured'
+  const ocrStatus = report.signals?.find(([name]) => name === 'ocr.status')?.[1]
+    || (report.remote ? 'Unavailable' : 'Not run')
+  const ocrConfidence = report.remote
+    ? (report.signals?.find(([name]) => name === 'ocr.confidence')?.[1] || 'Unavailable')
+    : report.confidence
+  const evidenceBars = [
+    { label: 'Document type', value: detectedType !== 'UNKNOWN' && detectedType !== 'Unknown' ? 100 : 20, detail: detectedType, tone: 'cyan' },
+    { label: 'Shape / boundary', value: boundaryDetected ? 100 : 20, detail: shapeStatus, tone: boundaryDetected ? 'green' : 'amber' },
+    { label: 'OCR text', value: ocrStatus === 'complete' ? 100 : 35, detail: `${ocrStatus}${ocrConfidence !== 'Unavailable' ? ` · ${ocrConfidence}` : ''}`, tone: ocrStatus === 'complete' ? 'green' : 'amber' },
+    { label: 'QR check', value: ['unverified_url', 'decoded_unverified', 'insecure_http', 'suspicious_scheme'].includes(reportQrSafety.status) ? 70 : 20, detail: qrStatusLabel, tone: 'violet' },
+    { label: 'Signature', value: report.digitalSignature?.status === 'signature_present_unverified' ? 70 : 20, detail: report.digitalSignature?.status === 'signature_present_unverified' ? 'Marker detected · unverified' : 'Not verified / unavailable', tone: 'amber' },
+  ]
   const exportedSafetyReport = aiExplanations
     ? {
       ...safetyReport,
@@ -768,6 +805,35 @@ function ResultsView({ report, navigate, onToast, onDelete }) {
         <div><span className="verification-label"><Icon name="lock" size={15} /> Cryptographic signature</span><strong>{report.digitalSignature?.status === 'signature_present_unverified' ? 'PDF signature marker detected · not verified' : report.digitalSignature?.status === 'not_detected' ? 'No PDF signature marker detected' : report.digitalSignature?.status === 'not_applicable' ? 'Not applicable to image files' : 'Not verified'}</strong><small>{report.digitalSignature?.status === 'signature_present_unverified' ? 'A PDF marker is not proof of a valid signature. Signer, certificate chain, revocation, and signed-byte integrity have not been checked.' : report.digitalSignature?.status === 'not_applicable' ? 'Signature marker inspection is available only for PDFs. No cryptographic signature verification is configured.' : 'No authorized signature provider or trusted issuer certificate is configured. A QR code alone is not a digital signature.'}</small></div>
       </div>
     </Panel>
+    <section className="detection-dashboard" aria-labelledby="detection-dashboard-title">
+      <Panel className="detection-details">
+        <div className="dashboard-panel-heading">
+          <div><Eyebrow>Document detection</Eyebrow><h3 id="detection-dashboard-title">Detected document details</h3></div>
+          <span className="tag cyan">Evidence summary</span>
+        </div>
+        <div className="detection-detail-grid">
+          <div><span>Document type</span><strong>{detectedType}</strong><small>OCR pattern / selected document type</small></div>
+          <div><span>Document shape</span><strong>{shapeStatus}</strong><small>Layout boundary is a review cue, not authenticity proof</small></div>
+          <div><span>OCR result</span><strong>{ocrStatus}</strong><small>{ocrConfidence !== 'Unavailable' ? `Confidence ${ocrConfidence}` : 'Confidence unavailable'}</small></div>
+          <div><span>Authenticity verdict</span><strong>Not established</strong><small>No trained forgery or issuer decision is available</small></div>
+        </div>
+      </Panel>
+      <Panel className="detection-bars">
+        <div className="dashboard-panel-heading">
+          <div><Eyebrow>Evidence coverage</Eyebrow><h3>Detection completeness</h3></div>
+          <span className="tag amber">Not a fraud score</span>
+        </div>
+        <div className="document-signal-bars" role="img" aria-label="Evidence coverage by document type, shape, OCR, QR, and signature">
+          {evidenceBars.map((item) => (
+            <div className="document-signal-row" key={item.label}>
+              <div className="document-signal-label"><span>{item.label}</span><small>{item.detail}</small></div>
+              <div className="document-signal-track"><i className={`signal-${item.tone}`} style={{ width: `${item.value}%` }} /></div>
+              <strong>{item.value}%</strong>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </section>
     <section className="safety-dashboard" aria-labelledby="safety-dashboard-title">
       <div className="safety-dashboard-heading"><div><Eyebrow>{report.remote ? 'AI-assisted safety & risk assessment' : 'Safety & risk assessment'}</Eyebrow><h2 id="safety-dashboard-title">Safety report</h2><p className="small-muted">Evidence-grounded triage. Unavailable checks are explicitly marked rather than treated as clear.</p></div><span className={`safety-status status-${safetyReport.status.toLowerCase().replaceAll(' ', '-')}`}>{safetyReport.status} · {safetyReport.riskLevel} risk</span></div>
       <Panel className={`safety-summary risk-${safetyReport.riskLevel.toLowerCase()}`}><div className="safety-summary-score"><span>Overall risk</span><strong>{safetyReport.riskLevel}</strong><small>{safetyReport.findings.length} assessment categories</small></div><div className="safety-summary-copy"><Eyebrow>{aiExplanations ? 'AI-generated explanation' : 'Automated explanation'}</Eyebrow><p>{aiExplanations?.['Safety Assessment'] || safetyReport.explanation}</p><small>{aiExplanationStatus === 'loading' ? 'Generating explanations locally from category statuses only; OCR text and the document are not sent to the model.' : aiExplanationStatus === 'unavailable' ? `Local AI explanation unavailable${currentAiExplanation.error ? `: ${currentAiExplanation.error}` : ''}. Showing the evidence-based fallback.` : aiExplanations ? 'Generated locally from category statuses only; no OCR text or document image was sent to the model.' : 'Rule-based explanation from available OCR and image signals; it is not an issuer verification or an automatic decision.'}</small></div><div className="safety-counts"><div><strong>{safetyReport.findings.slice(1).filter((item) => item.status === 'Suspicious' || item.status === 'High Risk').length}</strong><span>Review indicators</span></div><div><strong>{safetyReport.findings.slice(1).filter((item) => item.status === 'Unable to Verify').length}</strong><span>Unverified</span></div><div><strong>{safetyReport.findings.slice(1).filter((item) => item.status === 'Safe').length}</strong><span>Safe checks</span></div></div></Panel>
@@ -1121,7 +1187,7 @@ function AuthView({ navigate, onToast }) {
           emailRedirectTo: window.location.origin,
           data: {
             full_name: String(form.get('name')).trim(),
-            phone: String(form.get('phone')).trim(),
+            phone: normalizeInternationalPhone(form.get('phone')),
           },
         },
       }))
@@ -1180,7 +1246,7 @@ function AuthView({ navigate, onToast }) {
     </form> : <form onSubmit={register}>
       <div className="form-row"><label className="field-label" htmlFor="regName">Full name</label><input className="input" id="regName" name="name" autoComplete="name" maxLength={120} required /></div>
       <div className="form-row"><label className="field-label" htmlFor="regEmail">Email address</label><input className="input" id="regEmail" name="email" type="email" autoComplete="email" required /></div>
-      <div className="form-row"><label className="field-label" htmlFor="regPhone">Phone number</label><input className="input" id="regPhone" name="phone" type="tel" autoComplete="tel" inputMode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+919876543210" title="Use international format, such as +919876543210." required /></div>
+      <div className="form-row"><label className="field-label" htmlFor="regPhone">Phone number</label><input className="input" id="regPhone" name="phone" type="tel" autoComplete="tel" inputMode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+919876543210" title="Use international format, such as +919876543210." onBlur={(event) => { event.currentTarget.value = normalizeInternationalPhone(event.currentTarget.value) }} required /></div>
       <div className="form-row"><label className="field-label" htmlFor="regPassword">Password</label><input className="input" id="regPassword" name="password" type="password" autoComplete="new-password" minLength={10} required /></div>
       <Button variant="primary" type="submit" className="full-width" disabled={busy}>{busy ? 'Creating account…' : 'Create member account'}</Button>
       {googleAuthEnabled && <><div className="divider">OR</div><Button type="button" className="full-width" onClick={continueWithGoogle} disabled={busy}>Continue with Google</Button></>}
@@ -1200,7 +1266,7 @@ function CompleteProfileView({ onComplete }) {
     event.preventDefault()
     setError('')
     const form = new FormData(event.currentTarget)
-    const phone = String(form.get('phone')).trim()
+    const phone = normalizeInternationalPhone(form.get('phone'))
     setBusy(true)
     try {
       await apiRequest('/me/phone', {
@@ -1218,7 +1284,7 @@ function CompleteProfileView({ onComplete }) {
   return <div className="wrap section page-view auth-view"><Panel className="auth-card">
     <SectionHeading eyebrow="Complete your profile" title="Add a phone number">Use international format, including the country code. This number is stored on your profile and is not OTP-verified.</SectionHeading>
     <form onSubmit={savePhone}>
-      <div className="form-row"><label className="field-label" htmlFor="profilePhone">Phone number</label><input className="input" id="profilePhone" name="phone" type="tel" autoComplete="tel" inputMode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+919876543210" title="Use international format, such as +919876543210." required /></div>
+      <div className="form-row"><label className="field-label" htmlFor="profilePhone">Phone number</label><input className="input" id="profilePhone" name="phone" type="tel" autoComplete="tel" inputMode="tel" pattern="\\+[1-9][0-9]{7,14}" placeholder="+919876543210" title="Use international format, such as +919876543210." onBlur={(event) => { event.currentTarget.value = normalizeInternationalPhone(event.currentTarget.value) }} required /></div>
       <Button variant="primary" type="submit" className="full-width" disabled={busy}>{busy ? 'Saving…' : 'Save phone number'}</Button>
     </form>
     {error && <div className="form-error" role="alert"><Icon name="alert" size={16} />{error}</div>}

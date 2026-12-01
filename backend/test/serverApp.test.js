@@ -5,7 +5,7 @@ import { createServer, isValidE164Phone, requestDashScopeModel } from '../src/se
 const app = createServer({
   env: {
     SUPABASE_URL: 'https://example.supabase.co',
-    SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+    SUPABASE_SECRET_KEY: 'test-secret-key',
     INFERENCE_API_TOKEN: 'test-inference-token',
     FRONTEND_ORIGINS: 'http://localhost:5173',
   },

@@ -6,14 +6,14 @@ dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
 
 const missing = ['SUPABASE_URL']
   .filter((name) => !process.env[name])
-const serviceRoleKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-if (!serviceRoleKey) {
-  missing.push('SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)')
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY || ''
+if (!supabaseSecretKey) {
+  missing.push('SUPABASE_SECRET_KEY')
 }
-if (serviceRoleKey &&
-  (serviceRoleKey.startsWith('sb_publishable_') ||
-   serviceRoleKey.includes('replace-with'))) {
-  missing.push('SUPABASE_SECRET_KEY (server-only key required, not a publishable key)')
+if (supabaseSecretKey &&
+  (supabaseSecretKey.startsWith('sb_publishable_') ||
+   supabaseSecretKey.includes('replace-with'))) {
+  missing.push('SUPABASE_SECRET_KEY must be a server-only secret key')
 }
 if (!process.env.FASTAPI_AUTH_TOKEN && !process.env.INFERENCE_API_TOKEN) {
   missing.push('FASTAPI_AUTH_TOKEN (or INFERENCE_API_TOKEN)')

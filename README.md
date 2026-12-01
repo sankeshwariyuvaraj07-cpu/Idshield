@@ -9,7 +9,7 @@ The signed-in workspace includes an account- or institution-scoped screening das
 1. Apply the SQL migrations in `supabase/migrations/` to a Supabase project, in filename order.
 2. `frontend/.env.local` is preconfigured for the connected project and is ignored by Git. For another project, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`).
 3. In Supabase Auth, enable email confirmations and configure the site URL and redirect allowlist for the local frontend and deployed frontend. To enable the Google button, configure the Google OAuth provider in Supabase and add Supabase's callback URL to the Google OAuth client.
-4. Copy `backend/.env.example` to `backend/.env` and set the **server-only** `SUPABASE_SERVICE_ROLE_KEY`. The browser publishable/anon key cannot replace this privileged key. Keep the service-role key out of frontend variables and source control.
+4. Copy `backend/.env.example` to `backend/.env` and set the **server-only** `SUPABASE_SECRET_KEY`. The browser publishable key cannot replace this privileged key. Keep the secret key out of frontend variables and source control.
 5. Set the same long random `FASTAPI_AUTH_TOKEN` in both `backend/.env` and `backend/python/.env`.
 6. Install Ollama and download the local vision model:
 
@@ -71,7 +71,7 @@ Transit uploads are sent to the authenticated Express endpoint and proxied to Fa
 The deployment files are prepared for Netlify (frontend) and Render (Express API and FastAPI OCR):
 
 1. Push this project to a Git provider. This workspace is not currently a Git repository, so create or connect a repository before deploying.
-2. On Render, create a Blueprint from the repository root using `render.yaml`. The Blueprint creates a private OCR service and a public API service. Supply the same `FASTAPI_AUTH_TOKEN` to both services, plus `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the exact Netlify origin (for example, `https://your-site.netlify.app`) when prompted. Keep the Supabase service-role key server-side; never configure it in Netlify.
+2. On Render, create a Blueprint from the repository root using `render.yaml`. The Blueprint creates a private OCR service and a public API service. Supply the same `FASTAPI_AUTH_TOKEN` to both services, plus `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and the exact Netlify origin (for example, `https://your-site.netlify.app`) when prompted. Keep the Supabase secret key server-side; never configure it in Netlify.
 3. On Netlify, create a site from the same repository and set its base directory to `frontend`. The included `frontend/netlify.toml` supplies the Vite build and SPA fallback. Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`), `VITE_API_URL` as `https://YOUR_RENDER_API_HOST/api`, and `VITE_ENABLE_GOOGLE_AUTH=true`.
 4. Configure Google OAuth in Supabase and Google Cloud. Add the deployed Netlify site and its authentication callback URL to the Supabase Auth URL configuration, and configure the Supabase callback URL in the Google OAuth client.
 5. If using a custom Netlify domain, update `FRONTEND_ORIGINS` in Render to that exact origin. Use HTTPS for the public API URL.
